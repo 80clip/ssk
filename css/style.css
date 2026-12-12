@@ -148,6 +148,7 @@ a { color: inherit; text-decoration: none; }
 }
 .top-nav ul { list-style: none; margin: 0; padding: 0; }
 .top-nav li { height: 50px; }
+.top-nav li:first-child { position: relative; top: -3px; }   /* /product sits 3px higher (Figma Desktop 1) */
 .top-nav a {
   font-size: 36px;
   line-height: 45px;
@@ -328,6 +329,7 @@ a { color: inherit; text-decoration: none; }
 
   .top-nav { margin-top: 97px; width: 88px; }
   .top-nav li { height: 39px; }
+  .top-nav li:first-child { top: 0; }
   .top-nav a { font-size: 20px; line-height: 25px; }
 
   .strip { display: none; }
