@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>SSK</title>
+<meta name="claude:search" content="A personal homepage built from a Figma mockup: a purple top page with a yellow SSK logo, a slash-style menu and an endlessly scrolling vertical strip of SSK lettering on a red grid. On phones the strip becomes a horizontal band. Sub pages for about, news and contact share a hover-animated logo and a BACK button.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="page-top">
+  <h1 class="sr-only">SSK</h1>
+
+  <div class="top-block">
+    <p class="top-date" data-clock>mm/dd/yyyy 00:00 JST</p>
+    <div class="top-logo-wrap">
+      <div class="logo logo--top" aria-hidden="true">
+        <svg class="logo__bubble" viewBox="0 0 210 74" aria-hidden="true" focusable="false"><path d="M100 4H209.5V74H59L100 4Z" fill="#FFFF00"/><path d="M109.5 70H0V0H150.5L109.5 70Z" fill="#FFFF00"/></svg>
+        <span class="logo__text logo__text--black">SSK</span>
+        <span class="logo__text logo__text--color">SSK</span>
+      </div>
+      <div class="logo mobile-logo" aria-hidden="true">
+        <span class="logo__rect"></span>
+        <span class="logo__text logo__text--black">SSK</span>
+      </div>
+    </div>
+    <nav class="top-nav" aria-label="メニュー">
+      <ul>
+        <li><a href="index.html" aria-current="page">/top</a></li>
+        <li><a href="about.html">/about</a></li>
+        <li><a href="news.html">/news</a></li>
+        <li><a href="contact.html">/contact</a></li>
+      </ul>
+    </nav>
+  </div>
+
+  <div class="strip"><div class="strip__track"></div></div>
+  <div class="band"><div class="band__track"></div></div>
+
+  <footer class="copyright"><small>©2026 ssk-misobutter / all rights reserved</small></footer>
+  <script src="js/main.js"></script>
+</body>
+</html>
