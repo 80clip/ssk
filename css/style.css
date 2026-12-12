@@ -305,6 +305,7 @@ a { color: inherit; text-decoration: none; }
   text-align: left;
 }
 .contact-list li { margin-bottom: 17px; }
+.contact-list a { text-decoration: underline; text-underline-offset: 3px; }
 .contact-list a:hover { color: var(--purple); }
 
 /* =========================================================
