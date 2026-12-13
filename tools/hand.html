@@ -3,61 +3,157 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SSK HAND</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:ital,wght@0,300..800;1,300..800&display=swap">
 <style>
-  :root { --purple:#583f99; --yellow:#ffff00; }
-  * { box-sizing: border-box; }
-  html, body { margin:0; height:100%; background:var(--purple); color:#fff; overflow:hidden;
-    font-family: "Google Sans Flex", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; }
-  body { display:flex; flex-direction:column; }
-  header { display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; padding:12px 18px; font-size:13px; position:relative; z-index:2; }
-  header b { font-weight:900; font-style:oblique 10deg; font-size:20px; }
-  label { display:flex; align-items:center; gap:6px; }
-  button { font:inherit; font-weight:700; padding:8px 14px; border:0; cursor:pointer; background:var(--yellow); color:#000; }
-  button.ghost { background:transparent; color:#fff; outline:1px solid rgba(255,255,255,.6); }
-  button:disabled { opacity:.4; cursor:default; }
-  input[type=checkbox] { accent-color: var(--yellow); }
-  #stage { position:relative; flex:1; min-height:0; }
-  canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
-  #msg { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:24px; line-height:1.9; font-size:15px; }
-  #hint { position:absolute; left:18px; bottom:14px; font-size:12px; line-height:1.7; color:rgba(255,255,255,.75); pointer-events:none; }
-  video { display:none; }
+  :root { --purple:#583f99; --yellow:#ffff00; --ink:#e9e9ee; --dim:#8a8a99; --line:#2a2a33; --bg:#0a0a0d; --panel:#111116;
+    --mono:"Google Sans Code", ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  * { box-sizing:border-box; min-width:0; }
+  [hidden] { display:none !important; }
+  html, body { margin:0; background:var(--bg); color:var(--ink); font:13px/1.5 var(--mono); }
+  body { min-height:100dvh; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  button, .btn { font:inherit; font-weight:700; min-height:40px; padding:8px 14px; border:1px solid var(--line); background:transparent; color:var(--ink);
+    cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px; text-decoration:none; }
+  button:disabled { opacity:.35; cursor:default; }
+  button:focus-visible, .btn:focus-visible, input:focus-visible, select:focus-visible { outline:2px solid var(--yellow); outline-offset:2px; }
+  .y { background:var(--yellow); color:#000; border-color:var(--yellow); }
+  input[type=file] { display:none; }
+  @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important; } }
 </style>
 </head>
 <body>
-<header>
-  <b>SSK HAND</b>
-  <button id="start">カメラをオン</button>
-  <button id="stop" class="ghost" disabled>停止</button>
-  <label><input type="checkbox" id="optTrail" checked> 指先で文字を描く</label>
-  <label><input type="checkbox" id="optFrame" checked> 両手の窓</label>
-  <label><input type="checkbox" id="optGesture" checked> ジェスチャー</label>
-  <label><input type="checkbox" id="optBones"> 手の骨格を表示</label>
-  <label><input type="checkbox" id="optCam" checked> カメラ映像を表示</label>
-  <button id="undo" class="ghost">1つ戻す</button>
-  <button id="clear" class="ghost">残した四角を全部消す</button>
-  <span id="count" style="color:#ff0;font-weight:700">残した四角 0/3</span>
-</header>
-<div id="stage">
-  <canvas id="out"></canvas>
-  <div id="msg">「カメラをオン」を押して、カメラの使用を許可してください。<br>手の認識はこのパソコンの中だけで行い、映像はどこにも送信・保存されません。<br><small>（初回は手の認識モデル 約8MB をダウンロードします）</small></div>
-  <div id="hint" hidden>
-    人差し指を動かす → 指先から SSK/ の文字が流れる<br>
-    親指と人差し指でつまむ → SSK ロゴを置く<br>
-    ピースサイン → Peace.<br>
-    両手の親指と人差し指で四角を作る → その中だけ ASCII の世界<br>
-    四角を開いて少し保ち、そのまま閉じる → 開いていた四角がその場に残る（3つまで・4つ目で一番古いものが消える）<br>
-    2つ重なった部分は青×赤、3つ重なった部分は緑×オレンジに変わる
-  </div>
-</div>
-<video id="vid" playsinline muted></video>
+
+<style>
+  .top { display:flex; align-items:center; gap:10px 16px; flex-wrap:wrap; padding:10px 16px; background:var(--purple); }
+  .top b { font-family:"Google Sans Flex", "Helvetica Neue", Arial, sans-serif; font-weight:900; font-style:oblique 10deg; font-size:20px; color:var(--yellow); }
+  .top span { color:#fff; opacity:.85; }
+  .top a { margin-left:auto; color:#fff; opacity:.85; }
+  .name { margin:0; padding:8px 16px; border-bottom:1px solid var(--line); color:var(--dim); }
+  .name em { font-style:normal; color:var(--ink); }
+</style>
+<header class="top"><b>SSK HAND</b><span>~/tools/hand</span><a href="../product-hand.html">← /product</a></header>
+<p class="name"><em>NAME</em>　hand — カメラで手の動きを読み取って、指先から文字を流したり、両手の四角を ASCII の窓にしたりする。</p>
+
+<style>
+  .app { display:grid; grid-template-columns:minmax(0,1fr); }
+  @media (min-width:900px) {
+    body { height:100dvh; display:flex; flex-direction:column; overflow:hidden; }
+    .app { flex:1; min-height:0; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); }
+    .left { min-height:0; } .right { overflow-y:auto; min-height:0; } }
+  .left { display:flex; flex-direction:column; border-right:1px solid var(--line); }
+  .hud { display:flex; gap:4px 16px; flex-wrap:wrap; padding:8px 16px; border-bottom:1px solid var(--line); color:var(--dim); font-size:12px; white-space:nowrap; }
+  .hud b { color:var(--ink); font-weight:500; }
+  .hud .rec b { color:#ff4d4d; }
+  .stage { position:relative; flex:1; display:flex; align-items:center; justify-content:center; padding:14px; min-height:46vh; background:#000; }
+  .frame { position:relative; width:100%; height:100%; min-height:40vh; outline:1px solid var(--line); }
+  #out { position:absolute; inset:0; display:block; width:100%; height:100%; }
+  .overlay { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:min(330px, 90%); background:rgba(10,10,13,.92);
+    border:1px solid var(--yellow); padding:14px; text-align:center; }
+  .overlay p { margin:0 0 10px; }
+  .overlay small { display:block; margin-top:10px; color:var(--dim); font-size:11px; }
+  .overlay .x { position:absolute; right:2px; top:2px; min-height:28px; padding:2px 8px; border:0; color:var(--dim); }
+  .src { display:grid; grid-template-columns:repeat(2,1fr); border-top:1px solid var(--line); }
+  .src > * { border:0 !important; border-right:1px solid var(--line) !important; min-height:44px; color:var(--dim); }
+  .src > *:last-child { border-right:0 !important; }
+  .src button[aria-pressed=true] { color:var(--yellow); box-shadow:inset 0 -2px 0 var(--yellow); }
+  .acts { display:flex; gap:8px; padding:10px 16px; border-top:1px solid var(--line); flex-wrap:wrap; }
+  .acts .y { flex:1; }
+</style>
+<main class="app">
+  <section class="left">
+    <div class="hud"><span>src <b id="h-src">demo</b></span><span>hands <b id="h-hands">0</b></span><span>windows <b id="h-win">0/3</b></span>
+      <span>phase <b id="h-phase">–</b></span><span>fps <b id="h-fps">–</b></span><span class="rec"><b>○ live</b></span></div>
+    <div class="stage">
+      <div class="frame" id="stage">
+        <canvas id="out"></canvas>
+        <div class="overlay" id="ov">
+          <button class="x" id="ov-x" aria-label="閉じる">×</button>
+          <p>› これはデモです（手の動きは自動）</p>
+          <button class="y" id="start2" style="width:100%">カメラをオン</button>
+          <small>手の認識はこの端末の中だけで行い、映像はどこにも送信・保存されません。初回は認識モデル（約8MB）を読み込みます。</small>
+        </div>
+        <div id="msg" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;text-align:center;padding:24px;line-height:1.9;background:rgba(10,10,13,.75)"></div>
+      </div>
+    </div>
+    <div class="src" role="group" aria-label="ソース">
+      <button id="s-demo" aria-pressed="true">DEMO</button>
+      <button id="s-cam" aria-pressed="false">CAMERA</button>
+    </div>
+    <div class="acts">
+      <button class="y" id="start">● カメラをオン</button>
+      <button id="stop" disabled>停止</button>
+    </div>
+  </section>
+
+  <style>
+    .right { padding-bottom:24px; }
+    h2 { margin:0; padding:14px 16px 8px; font-size:12px; font-weight:700; color:var(--dim); }
+    h2 em { font-style:normal; color:var(--ink); }
+    .gests { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px,1fr)); gap:10px; padding:0 16px; }
+    @media (max-width:899px) {
+      .gests { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; padding-bottom:6px; }
+      .gest { flex:0 0 220px; scroll-snap-align:start; } .gests .gest small { display:none; } }
+    .gest { display:block; padding:0; border:1px solid var(--line); background:var(--panel); text-align:left; min-height:0; color:var(--ink); }
+    .gest[aria-pressed=true] { border-color:var(--yellow); }
+    .gest video { display:block; width:100%; aspect-ratio:770/644; background:var(--purple); }
+    .gest span { display:block; padding:6px 8px 0; font-weight:700; font-size:12px; }
+    .gest small { display:block; padding:0 8px 8px; color:var(--dim); font-size:11px; font-weight:400; line-height:1.4; }
+    .gest[aria-pressed=true] span { color:var(--yellow); }
+    .gest[aria-pressed=false] video { opacity:.35; }
+    .gest span em { font-style:normal; float:right; color:var(--dim); font-weight:400; }
+    .gest[aria-pressed=true] span em { color:var(--yellow); }
+    .tools { display:flex; gap:8px; flex-wrap:wrap; padding:10px 16px 0; }
+    .tune { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px,1fr)); gap:8px 16px; padding:0 16px; }
+    .tune label { display:grid; grid-template-columns:auto 1fr; gap:2px 10px; align-items:center; font-size:12px; color:var(--dim); }
+    .tune label output { color:var(--ink); text-align:right; }
+    .tune input[type=range] { grid-column:1 / -1; width:100%; accent-color:var(--yellow); min-height:28px; }
+    .tune select { grid-column:1 / -1; font:inherit; font-size:16px; min-height:38px; background:var(--panel); color:var(--ink); border:1px solid var(--line); padding:0 8px; }
+    .tune .chk { display:flex; align-items:center; gap:8px; color:var(--ink); }
+    .tune input[type=checkbox] { accent-color:var(--yellow); width:18px; height:18px; }
+    .log { margin:0 16px; border:1px solid var(--line); background:var(--panel); height:220px; overflow:hidden; position:relative; font-size:11.5px; line-height:1.55; }
+    .log ol { list-style:none; margin:0; padding:8px 10px; border-bottom:1px solid var(--line); height:104px; overflow:hidden; }
+    .log ol li { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .log ol li i { font-style:normal; color:var(--dim); }
+    .log ol li b { color:var(--yellow); font-weight:500; }
+    .code { position:absolute; left:0; right:0; top:105px; bottom:0; overflow:hidden; color:#5c5c70; padding:0 10px;
+      -webkit-mask-image:linear-gradient(#000 55%, transparent); mask-image:linear-gradient(#000 55%, transparent); }
+    .code pre { margin:0; font:inherit; animation:roll 48s linear infinite; }
+    @keyframes roll { to { transform:translateY(-50%); } }
+    .result { margin:0 16px; padding:12px; border:1px solid var(--yellow); }
+    .result img { display:block; max-width:100%; margin:0 auto 10px; }
+  </style>
+  <section class="right">
+    <h2><em>GESTURES</em>　タップでオン／オフ</h2>
+    <div class="gests"><button class="gest" data-opt="optTrail" aria-pressed="true"><video src="../media/works/hand/trail.mp4" poster="../media/works/hand/trail-poster.jpg" autoplay muted loop playsinline preload="metadata"></video><span>人差し指 → SSK/<em>ON</em></span><small>指先から SSK/ の文字が流れる</small></button><button class="gest" data-opt="optGesture" aria-pressed="true"><video src="../media/works/hand/pinch.mp4" poster="../media/works/hand/pinch-poster.jpg" autoplay muted loop playsinline preload="metadata"></video><span>つまむ → ロゴ／ピース → Peace.<em>ON</em></span><small>親指と人差し指でつまむとロゴを置ける</small></button><button class="gest" data-opt="optFrame" aria-pressed="true"><video src="../media/works/hand/window.mp4" poster="../media/works/hand/window-poster.jpg" autoplay muted loop playsinline preload="metadata"></video><span>両手の四角 → ASCIIの窓<em>ON</em></span><small>開いて少し保ち、閉じると窓が残る（3枚まで・重なると色が変わる）</small></button></div>
+
+    <h2><em>TUNE</em>　表示と窓の操作</h2>
+    <div class="tune">
+      <div><label class="chk"><input type="checkbox" id="optBones"> 手の骨格を表示</label><label class="chk" style="margin-top:6px"><input type="checkbox" id="optCam" checked> カメラ映像を表示</label></div>
+      <div style="display:none"><input type="checkbox" id="optTrail" checked><input type="checkbox" id="optGesture" checked><input type="checkbox" id="optFrame" checked></div>
+    </div>
+    <div class="tools"><button id="undo">1つ戻す（Backspace）</button><button id="clear">窓を全部消す（C）</button></div>
+
+    <h2><em>LOG</em>　stdout</h2>
+    <div class="log"><ol id="log"></ol><div class="code" aria-hidden="true"><pre id="code"></pre></div></div>
+  </section>
+</main>
+
+<video id="vid" playsinline muted style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none"></video>
+<video id="demo" playsinline muted autoplay style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none"></video>
 
 <script type="module">
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 const $ = id => document.getElementById(id);
-const stage = $('stage'), out = $('out'), ctx = out.getContext('2d'), vid = $('vid'), msg = $('msg');
+const stage = $('stage'), out = $('out'), ctx = out.getContext('2d'), vid = $('vid'), msg = $('msg'), demoV = $('demo');
+let srcEl = demoV, mode = 'demo';
+const on = id => $(id).checked && (mode !== 'demo' || DEMO.allow(id));
+const t0 = performance.now(), ts = () => { const s = (performance.now() - t0) / 1000; return String(Math.floor(s / 60)).padStart(2, '0') + ':' + (s % 60).toFixed(2).padStart(5, '0'); };
+function log(h) { const li = document.createElement('li'); li.innerHTML = `<i>[${ts()}]</i> ${h}`; const ol = $('log'); ol.appendChild(li); while (ol.children.length > 5) ol.firstChild.remove(); }
+function markSrc() { $('s-demo').setAttribute('aria-pressed', mode === 'demo'); $('s-cam').setAttribute('aria-pressed', mode === 'camera'); $('h-src').textContent = mode; }
+
 const small = document.createElement('canvas'), sctx = small.getContext('2d', { willReadFrequently: true });
 
 let W = 0, H = 0, dpr = 1;
@@ -96,24 +192,25 @@ async function start() {
     $('start').disabled = false; return;
   }
   vid.srcObject = stream; await vid.play();
-  msg.style.display = 'none'; $('hint').hidden = false;
-  running = true; $('stop').disabled = false;
-  requestAnimationFrame(loop);
+  msg.style.display = 'none'; $('ov').hidden = true; srcEl = vid; mode = 'camera'; saved.length = 0; updateCount();
+  $('stop').disabled = false; markSrc(); log('source <b>camera</b>  ' + vid.videoWidth + '×' + vid.videoHeight);
 }
 function stop() {
-  running = false;
   if (stream) stream.getTracks().forEach(t => t.stop());
-  stream = null; $('start').disabled = false; $('stop').disabled = true; $('hint').hidden = true;
-  say('停止しました。');
+  stream = null; $('start').disabled = false; $('stop').disabled = true;
+  mode = 'demo'; srcEl = demoV; demoV.play().catch(() => {}); DEMO.restart(); saved.length = 0; updateCount(); markSrc(); log('source <b>demo</b>');
 }
-$('start').addEventListener('click', start);
+$('start').addEventListener('click', start); $('start2').addEventListener('click', start);
+$('s-cam').addEventListener('click', () => { if (!stream) start(); });
+$('s-demo').addEventListener('click', () => { if (stream) stop(); });
+$('ov-x').addEventListener('click', () => { $('ov').hidden = true; });
 $('stop').addEventListener('click', stop);
-addEventListener('pagehide', stop);
+addEventListener('pagehide', () => { if (stream) stream.getTracks().forEach(t => t.stop()); });
 
 /* ---------- geometry ---------- */
 let view = { ox: 0, oy: 0, dw: 0, dh: 0 };
 function fitVideo() {
-  const vw = vid.videoWidth || 1280, vh = vid.videoHeight || 720, s = Math.max(W / vw, H / vh);
+  const vw = srcEl.videoWidth || 1280, vh = srcEl.videoHeight || 720, s = Math.max(W / vw, H / vh);
   view = { dw: vw * s, dh: vh * s, ox: (W - vw * s) / 2, oy: (H - vh * s) / 2 };
 }
 const toScreen = p => ({ x: view.ox + (1 - p.x) * view.dw, y: view.oy + p.y * view.dh });   // mirrored
@@ -142,7 +239,7 @@ function drawCamera() {
   ctx.save();
   ctx.globalAlpha = 0.55;
   ctx.translate(view.ox + view.dw, view.oy); ctx.scale(-1, 1);
-  ctx.drawImage(vid, 0, 0, view.dw, view.dh);
+  ctx.drawImage(srcEl, 0, 0, view.dw, view.dh);
   ctx.restore();
   ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#7d66c4'; ctx.fillRect(0, 0, W, H); ctx.restore();
 }
@@ -163,7 +260,7 @@ function drawLayouts(polys, live) {
   const cols = Math.ceil(W / cw), rows = Math.ceil(H / cell);
   small.width = cols; small.height = rows;
   sctx.save(); sctx.translate(cols, 0); sctx.scale(-1, 1);
-  sctx.drawImage(vid, 0, 0, vid.videoWidth, vid.videoHeight, (W - view.ox - view.dw) / cw, view.oy / cell, view.dw / cw, view.dh / cell);
+  sctx.drawImage(srcEl, 0, 0, srcEl.videoWidth, srcEl.videoHeight, (W - view.ox - view.dw) / cw, view.oy / cell, view.dw / cw, view.dh / cell);
   sctx.restore();
   const d = sctx.getImageData(0, 0, cols, rows).data;
   let x0 = W, x1 = 0, y0 = H, y1 = 0;
@@ -221,14 +318,14 @@ function updateWindowGesture(poly, now) {
   }
 }
 function commit(poly, now) {
-  saved.push({ poly, t: now });
+  saved.push({ poly, t: now }); log('window <b>saved</b>  ' + Math.min(saved.length, MAX_SAVED) + '/' + MAX_SAVED);
   while (saved.length > MAX_SAVED) saved.shift();
   flash = { poly, t: now };
   updateCount();
 }
-function updateCount() { $('count').textContent = '残した四角 ' + saved.length + '/' + MAX_SAVED; }
-$('undo').addEventListener('click', () => { saved.pop(); updateCount(); });
-$('clear').addEventListener('click', () => { saved.length = 0; updateCount(); });
+function updateCount() { $('h-win').textContent = saved.length + '/' + MAX_SAVED; }
+$('undo').addEventListener('click', () => { saved.pop(); updateCount(); log('undo'); });
+$('clear').addEventListener('click', () => { saved.length = 0; updateCount(); log('clear'); });
 addEventListener('keydown', e => {
   if (e.key === 'Backspace') { saved.pop(); updateCount(); }
   if (e.key === 'c' || e.key === 'C') { saved.length = 0; updateCount(); }
@@ -250,7 +347,9 @@ function loop(now) {
   requestAnimationFrame(loop);
   fitVideo();
   let res = null;
-  if (vid.currentTime !== lastVideoTime && vid.readyState >= 2) {
+  if (srcEl.readyState < 2) return;
+  if (mode === 'demo') res = DEMO.detect(now);
+  else if (vid.currentTime !== lastVideoTime && vid.readyState >= 2) {
     lastVideoTime = vid.currentTime;
     try { res = landmarker.detectForVideo(vid, now); } catch (e) { res = null; }
   }
@@ -261,11 +360,11 @@ function loop(now) {
 
   // two-hand window + saved layouts
   let live = null;
-  if ($('optFrame').checked && scr.length === 2) {
+  if (on('optFrame') && scr.length === 2) {
     const [a, b] = scr[0][8].x < scr[1][8].x ? [scr[0], scr[1]] : [scr[1], scr[0]];
     live = [a[8], b[8], b[4], a[4]];
   }
-  if ($('optFrame').checked) updateWindowGesture(live, now);
+  if (on('optFrame')) updateWindowGesture(live, now);
   const showLive = live && polyArea(live) > 4000 ? live : null;
   drawLayouts(saved.map(s => s.poly).concat(showLive ? [showLive] : []), showLive);
   if (flash) {
@@ -280,7 +379,7 @@ function loop(now) {
     const size = dist(pts[0], pts[9]) || 1;
     const tip = pts[8];
     // fingertip trail
-    if ($('optTrail').checked) {
+    if (on('optTrail')) {
       if (mem.prev) {
         const d = dist(tip, mem.prev);
         const step = Math.max(14, size * 0.18);
@@ -292,21 +391,21 @@ function loop(now) {
         }
       } else mem.prev = tip;
     }
-    if ($('optGesture').checked) {
+    if (on('optGesture')) {
       // pinch -> stamp
       const pinch = dist(pts[4], pts[8]) < size * 0.28;
       if (pinch && !mem.pinch && (!mem.lastStamp || now - mem.lastStamp > 500)) {
-        stamps.push({ x: (pts[4].x + pts[8].x) / 2, y: (pts[4].y + pts[8].y) / 2, t: now, rot: (Math.random() - 0.5) * 0.3, s: Math.max(0.5, size / 160) });
+        log('pinch → <b>SSK</b> logo'); stamps.push({ x: (pts[4].x + pts[8].x) / 2, y: (pts[4].y + pts[8].y) / 2, t: now, rot: (Math.random() - 0.5) * 0.3, s: Math.max(0.5, size / 160) });
         mem.lastStamp = now;
       }
       mem.pinch = pinch;
       // peace sign -> label
       const peace = extended(lm, 8, 6) && extended(lm, 12, 10) && !extended(lm, 16, 14) && !extended(lm, 20, 18);
-      if (peace && (!mem.lastPeace || now - mem.lastPeace > 900)) { labels.push({ x: pts[12].x, y: pts[12].y - 20, t: now, text: 'Peace.' }); mem.lastPeace = now; }
+      if (peace && (!mem.lastPeace || now - mem.lastPeace > 900)) { labels.push({ x: pts[12].x, y: pts[12].y - 20, t: now, text: 'Peace.' }); log('peace → <b>Peace.</b>'); mem.lastPeace = now; }
     }
     // fingertip marker
     ctx.fillStyle = '#ffff00'; ctx.beginPath(); ctx.arc(tip.x, tip.y, 6, 0, Math.PI * 2); ctx.fill();
-    if ($('optBones').checked) {
+    if ($('optBones').checked || mode === 'demo') {
       ctx.strokeStyle = 'rgba(255,255,0,.7)'; ctx.lineWidth = 2; ctx.beginPath();
       BONES.forEach(([i, j]) => { ctx.moveTo(pts[i].x, pts[i].y); ctx.lineTo(pts[j].x, pts[j].y); }); ctx.stroke();
       ctx.fillStyle = '#fff'; pts.forEach(p => { ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, Math.PI * 2); ctx.fill(); });
@@ -344,6 +443,96 @@ function loop(now) {
     ctx.restore();
   }
 }
+
+/* ---------- demo hands: scripted landmarks (trail -> pinch/peace -> window) ---------- */
+const DEMO = (() => {
+  
+  const VW=1280, VH=720;
+  const N=p=>({x:1-p[0]/VW, y:p[1]/VH});
+  const add=(a,b)=>[a[0]+b[0],a[1]+b[1]], sub=(a,b)=>[a[0]-b[0],a[1]-b[1]], mul=(a,k)=>[a[0]*k,a[1]*k], lerp=(a,b,k)=>add(a,mul(sub(b,a),k));
+  const BASE=[[0,0],[-.25,-.15],[-.42,-.32],[-.55,-.48],[-.65,-.62],[-.2,-.55],[-.24,-.8],[-.26,-.97],[-.28,-1.12],[0,-.58],[0,-.86],[0,-1.05],[0,-1.2],[.18,-.53],[.21,-.78],[.23,-.95],[.24,-1.08],[.33,-.45],[.38,-.63],[.41,-.76],[.43,-.88]];
+  const FING={idx:[5,6,7,8],mid:[9,10,11,12],ring:[13,14,15,16],pinky:[17,18,19,20]};
+  function curl(p,f){const [m,pi,d,t]=FING[f]; p[pi]=add(p[m],[0,-.17]); p[d]=add(p[m],[.02,-.1]); p[t]=add(p[m],[.03,-.02]);}
+  function tuck(p){p[3]=[-.3,-.42]; p[4]=[-.12,-.5]; p[2]=[-.35,-.3];}
+  function pose(name,k){const p=BASE.map(q=>q.slice());
+    if(name==='point'){curl(p,'mid');curl(p,'ring');curl(p,'pinky');tuck(p);}
+    if(name==='peace'){curl(p,'ring');curl(p,'pinky');tuck(p);p[6]=[-.3,-.8];p[7]=[-.36,-.97];p[8]=[-.41,-1.12];p[10]=[.04,-.86];p[11]=[.07,-1.05];p[12]=[.1,-1.2];}
+    if(name==='pinch'){curl(p,'mid');curl(p,'ring');curl(p,'pinky');const meet=[-.5,-.86];
+      p[8]=lerp([-.28,-1.12],meet,k); p[7]=lerp([-.26,-.97],[-.38,-.9],k); p[6]=lerp([-.24,-.8],[-.3,-.78],k);
+      p[4]=lerp([-.65,-.62],add(meet,[0,.02]),k); p[3]=lerp([-.55,-.48],[-.58,-.68],k);}
+    return p;}
+  function place(p,wrist,size,ang,flip){const c=Math.cos(ang),s=Math.sin(ang);
+    return p.map(([x,y])=>{x*=flip?-1:1; return N([wrist[0]+size*(x*c-y*s), wrist[1]+size*(x*s+y*c)]);});}
+  function frameHand(W,I,T,away){ // W wrist, I index tip, T thumb tip (pixels)
+    const S=Math.hypot(...sub(I,W))/1.1, dir=mul(sub(I,W),1/Math.hypot(...sub(I,W)));
+    const p=new Array(21);
+    p[0]=W; p[5]=lerp(W,I,.5); p[6]=lerp(W,I,.68); p[7]=lerp(W,I,.84); p[8]=I;
+    const bow=mul(away,-.08*S);
+    p[1]=add(lerp(W,T,.25),bow); p[2]=add(lerp(W,T,.5),bow); p[3]=add(lerp(W,T,.75),mul(bow,.6)); p[4]=T;
+    [9,13,17].forEach((m,i)=>{const mcp=add(lerp(W,I,.47-.04*i),mul(away,.13*S*(i+1)));
+      p[m]=mcp; p[m+1]=add(mcp,mul(dir,.16*S)); p[m+2]=add(mcp,add(mul(dir,.12*S),mul(sub(W,mcp),.12))); p[m+3]=add(mcp,mul(sub(W,mcp),.18));});
+    return p.map(N);}
+  const ease=u=>u<0?0:u>1?1:u*u*(3-2*u);
+  
+  const PH = [['trail',0,7.2],['pinch',7.2,14.0],['window',14.0,24.4]]; let T0 = performance.now(), phase = 'trail', cyc = -1;
+  function scen(SC, t) { 
+    if(SC==='trail'){const w=[640+330*Math.sin(t*1.25), 470+110*Math.sin(t*2.5)];
+      return {landmarks:[place(pose('point'),w,160,-.25*Math.cos(t*1.25),false)]};}
+    if(SC==='pinch'){
+      const pts=[[420,470],[760,420],[560,560],[860,600]]; const seg=1.6, i=Math.min(3,Math.floor(t/seg)), u=t-i*seg;
+      const from=pts[Math.max(0,i-1)], to=pts[i]; const w=lerp(from,to,ease(u/.6));
+      if(i===3){const k=ease((u-.5)/.3); return {landmarks:[place(k>.5?pose('peace'):pose('point'),[860,600],160,0,false)]};}
+      const k=u<.7?0:u<1.0?ease((u-.7)/.3):u<1.25?1:u<1.5?1-ease((u-1.25)/.25):0;
+      return {landmarks:[place(pose('pinch',k),w,160,0,false)]};}
+    if(SC==='window'){const C=[[560,360],[700,420],[620,470]]; const cyc=Math.floor(t/3.2), u=t-cyc*3.2;
+      if(cyc>=C.length) return {landmarks:[]};
+      const [cx,cy]=C[cyc]; let w,h;
+      if(u<.4){w=40;h=20}else if(u<1.0){const k=ease((u-.4)/.6);w=40+150*k;h=20+95*k}else if(u<2.1){w=190;h=115}else if(u<2.4){const k=ease((u-2.1)/.3);w=190;h=115*(1-k)+6}else{w=190;h=6}
+      const L=frameHand([cx-w-150,cy+40],[cx-w,cy-h],[cx-w+10,cy+h],[-.3,1]);
+      const R=frameHand([cx+w+150,cy+40],[cx+w,cy-h],[cx+w-10,cy+h],[.3,1]);
+      return {landmarks:[L,R]};}
+     return {landmarks:[]}; }
+  return {
+    get phase() { return phase; },
+    restart() { T0 = performance.now(); },
+    detect(now) { const tt = ((now - T0) / 1000) % 24.4, c = Math.floor((now - T0) / 1000 / 24.4);
+      if (c !== cyc) { cyc = c; saved.length = 0; updateCount(); }
+      const p = PH.find(q => tt >= q[1] && tt < q[2]) || PH[0];
+      if (p[0] !== phase) { phase = p[0]; log('demo  <b>' + phase + '</b>'); }
+      return scen(p[0], tt - p[1]); },
+    allow(id) { return ({optTrail:'trail', optGesture:'pinch', optFrame:'window'})[id] === phase; }
+  };
+})();
+
+/* ---------- HUD + gesture cards ---------- */
+let hudT = 0, fr = 0, fpsT = performance.now(), fps = 0;
+(function hud(now) { requestAnimationFrame(hud); fr++;
+  if (now - fpsT > 1000) { fps = Math.round(fr * 1000 / (now - fpsT)); fr = 0; fpsT = now; }
+  if (now - hudT > 150) { hudT = now; const n = (loop.last && loop.last.landmarks || []).length;
+    $('h-hands').textContent = n; $('h-fps').textContent = fps; $('h-phase').textContent = mode === 'demo' ? DEMO.phase : 'live'; } })(performance.now());
+document.querySelectorAll('.gest').forEach(b => { const cb = $(b.dataset.opt); b.setAttribute('aria-pressed', cb.checked);
+  b.addEventListener('click', () => { cb.checked = !cb.checked; b.setAttribute('aria-pressed', cb.checked); log('set ' + b.dataset.opt + ' = ' + cb.checked); }); });
+['optBones','optCam'].forEach(id => $(id).addEventListener('change', e => log('set ' + id + ' = ' + e.target.checked)));
+const esc = s => String(s).replace(/[&<>]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;' }[c]));
+const code = (updateWindowGesture.toString() + '\n' + commit.toString()).split('\n').map((l, i) => String(i + 1).padStart(3, ' ') + '  ' + esc(l)).join('\n');
+$('code').innerHTML = code + '\n\n' + code + '\n\n';
+
+/* ---------- demo background: a generated scene (no camera, no people) ---------- */
+const demoC = document.createElement('canvas'); demoC.width = 1280; demoC.height = 720;
+(function paint(now) { requestAnimationFrame(paint); if (mode !== 'demo') return;
+  const g = demoC.getContext('2d'), w = 1280, h = 720, t = now / 1000;
+  const bg = g.createLinearGradient(0, 0, w, h); bg.addColorStop(0, '#1b1440'); bg.addColorStop(1, '#3a2a7a'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  [['#ffd84a', .25, .35, .7], ['#ff6fae', .7, .3, .9], ['#5fd0ff', .55, .72, 1.1], ['#ffffff', .4, .6, .5]].forEach(([c, x, y, sp], i) => {
+    const cx = w * (x + .12 * Math.sin(t * sp + i)), cy = h * (y + .1 * Math.cos(t * sp * .7 + i)), r = h * (.28 + .05 * Math.sin(t * 1.3 + i));
+    const gr = g.createRadialGradient(cx, cy, 0, cx, cy, r); gr.addColorStop(0, c); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  g.save(); g.globalAlpha = .9; g.fillStyle = '#ffffff'; g.font = '900 italic 260px "Google Sans Flex", "Helvetica Neue", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.translate(w, 0); g.scale(-1, 1);   // the stage shows the source mirrored like a selfie, so pre-mirror the word
+  g.fillText('SSK', w / 2 + 60 * Math.sin(t * .6), h / 2 + 20 * Math.cos(t * .8)); g.restore();
+})(performance.now());
+demoV.srcObject = demoC.captureStream(30);
+demoV.play().catch(() => {}); running = true; requestAnimationFrame(loop); updateCount(); markSrc();
+log('ready  hand landmarker (camera only)'); log('source <b>demo</b>  scripted hands + generated scene');
+
 </script>
 </body>
 </html>

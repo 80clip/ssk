@@ -3,178 +3,273 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SSK ASCII カメラ</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SSK ASCII CAM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:ital,wght@0,300..800;1,300..800&display=swap">
 <style>
-  :root { --purple:#583f99; --yellow:#ffff00; }
-  * { box-sizing: border-box; }
-  html, body { margin:0; height:100%; background:var(--purple); color:#fff;
-    font-family: "Google Sans Flex", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; }
-  body { display:flex; flex-direction:column; }
-  header { display:flex; flex-wrap:wrap; gap:14px 20px; align-items:center; padding:14px 20px; font-size:13px; }
-  header b { font-weight:900; font-style:oblique 10deg; font-size:20px; margin-right:6px; }
-  label { display:flex; align-items:center; gap:8px; }
-  button { font:inherit; font-weight:700; padding:8px 14px; border:0; cursor:pointer; background:var(--yellow); color:#000; }
-  button.ghost { background:transparent; color:#fff; outline:1px solid rgba(255,255,255,.6); }
-  button:disabled { opacity:.4; cursor:default; }
-  select, input[type=range] { accent-color: var(--yellow); }
-  #stage { position:relative; flex:1; min-height:0; }
-  canvas#out { position:absolute; inset:0; width:100%; height:100%; display:block; }
-  #msg { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center;
-    padding:24px; line-height:1.8; font-size:15px; }
-  video { display:none; }
+  :root { --purple:#583f99; --yellow:#ffff00; --ink:#e9e9ee; --dim:#8a8a99; --line:#2a2a33; --bg:#0a0a0d; --panel:#111116;
+    --mono:"Google Sans Code", ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  * { box-sizing:border-box; min-width:0; }
+  [hidden] { display:none !important; }
+  html, body { margin:0; background:var(--bg); color:var(--ink); font:13px/1.5 var(--mono); }
+  body { min-height:100dvh; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  button, .btn { font:inherit; font-weight:700; min-height:40px; padding:8px 14px; border:1px solid var(--line); background:transparent; color:var(--ink);
+    cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px; text-decoration:none; }
+  button:disabled { opacity:.35; cursor:default; }
+  button:focus-visible, .btn:focus-visible, input:focus-visible, select:focus-visible { outline:2px solid var(--yellow); outline-offset:2px; }
+  .y { background:var(--yellow); color:#000; border-color:var(--yellow); }
+  input[type=file] { display:none; }
+  @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important; } }
 </style>
 </head>
 <body>
-<header>
-  <b>SSK ASCII CAM</b>
-  <button id="start">カメラをオン</button>
-  <button id="stop" class="ghost" disabled>停止</button>
-  <label>マスの大きさ <input type="range" id="cell" min="5" max="20" step="1" value="10"><span id="cellv">10</span></label>
-  <label>文字 <select id="mode">
-    <option value="ssk">SSK/ の明暗</option>
-    <option value="ramp">記号グラデーション</option>
-    <option value="loop">SSK/ を流す</option>
-  </select></label>
-  <label>色 <select id="color">
-    <option value="brand">紫×黄（サイト配色）</option>
-    <option value="redblue">赤×青</option>
-    <option value="orangegreen">オレンジ×緑</option>
-    <option value="skywhite">水色×白</option>
-    <option value="pinkwhite">ピンク×白</option>
-    <option value="pinksky">ピンク×水色</option>
-    <option value="lavenderlemon">ラベンダー×レモン</option>
-    <option value="mono">白黒</option>
-    <option value="cam">カメラの色</option>
-  </select></label>
-  <label><input type="checkbox" id="invert"> 明暗を反転</label>
-  <button id="snap" class="ghost" disabled>画像を保存</button>
-</header>
-<div id="stage">
-  <canvas id="out"></canvas>
-  <div id="msg">「カメラをオン」を押して、ブラウザのカメラ使用を許可してください。<br>映像はこのパソコンの中だけで処理され、どこにも送信・保存されません。</div>
-</div>
-<video id="vid" playsinline muted></video>
+
+<style>
+  .top { display:flex; align-items:center; gap:10px 16px; flex-wrap:wrap; padding:10px 16px; background:var(--purple); }
+  .top b { font-family:"Google Sans Flex", "Helvetica Neue", Arial, sans-serif; font-weight:900; font-style:oblique 10deg; font-size:20px; color:var(--yellow); }
+  .top span { color:#fff; opacity:.85; }
+  .top a { margin-left:auto; color:#fff; opacity:.85; }
+  .name { margin:0; padding:8px 16px; border-bottom:1px solid var(--line); color:var(--dim); }
+  .name em { font-style:normal; color:var(--ink); }
+</style>
+<header class="top"><b>SSK ASCII CAM</b><span>~/tools/ascii-cam</span><a href="../product-ascii-cam.html">← /product</a></header>
+<p class="name"><em>NAME</em>　ascii-cam — カメラの映像を「SSK/」と記号の文字で描き直す。気に入った瞬間は画像で保存。</p>
+
+<style>
+  .app { display:grid; grid-template-columns:minmax(0,1fr); }
+  @media (min-width:900px) {
+    body { height:100dvh; display:flex; flex-direction:column; overflow:hidden; }
+    .app { flex:1; min-height:0; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); }
+    .left { min-height:0; } .right { overflow-y:auto; min-height:0; } }
+  .left { display:flex; flex-direction:column; border-right:1px solid var(--line); }
+  .hud { display:flex; gap:4px 16px; flex-wrap:wrap; padding:8px 16px; border-bottom:1px solid var(--line); color:var(--dim); font-size:12px; white-space:nowrap; }
+  .hud b { color:var(--ink); font-weight:500; }
+  .hud .rec b { color:#ff4d4d; }
+  .stage { position:relative; flex:1; display:flex; align-items:center; justify-content:center; padding:14px; min-height:46vh; background:#000; }
+  .frame { position:relative; width:100%; height:100%; min-height:40vh; outline:1px solid var(--line); }
+  #out { position:absolute; inset:0; display:block; width:100%; height:100%; }
+  .overlay { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:min(330px, 90%); background:rgba(10,10,13,.92);
+    border:1px solid var(--yellow); padding:14px; text-align:center; }
+  .overlay p { margin:0 0 10px; }
+  .overlay small { display:block; margin-top:10px; color:var(--dim); font-size:11px; }
+  .overlay .x { position:absolute; right:2px; top:2px; min-height:28px; padding:2px 8px; border:0; color:var(--dim); }
+  .src { display:grid; grid-template-columns:repeat(2,1fr); border-top:1px solid var(--line); }
+  .src > * { border:0 !important; border-right:1px solid var(--line) !important; min-height:44px; color:var(--dim); }
+  .src > *:last-child { border-right:0 !important; }
+  .src button[aria-pressed=true] { color:var(--yellow); box-shadow:inset 0 -2px 0 var(--yellow); }
+  .acts { display:flex; gap:8px; padding:10px 16px; border-top:1px solid var(--line); flex-wrap:wrap; }
+  .acts .y { flex:1; }
+</style>
+<main class="app">
+  <section class="left">
+    <div class="hud"><span>src <b id="h-src">demo</b></span><span>grid <b id="h-grid">–</b></span><span>mode <b id="h-mode">–</b></span>
+      <span>color <b id="h-col">–</b></span><span>fps <b id="h-fps">–</b></span><span class="rec"><b id="h-live">○ live</b></span></div>
+    <div class="stage">
+      <div class="frame" id="frame">
+        <canvas id="out"></canvas>
+        <div class="overlay" id="ov">
+          <button class="x" id="ov-x" aria-label="閉じる">×</button>
+          <p>› これはデモ映像です</p>
+          <button class="y" id="start2" style="width:100%">カメラをオン</button>
+          <small>映像はこの端末の中だけで処理され、どこにも送信・保存されません。</small>
+        </div>
+      </div>
+    </div>
+    <div class="src" role="group" aria-label="ソース">
+      <button id="s-demo" aria-pressed="true">DEMO</button>
+      <button id="s-cam" aria-pressed="false">CAMERA</button>
+    </div>
+    <div class="acts">
+      <button class="y" id="snap">● SNAP 画像を保存</button>
+      <button id="stop" disabled>カメラを停止</button>
+    </div>
+  </section>
+
+  <style>
+    .right { padding-bottom:24px; }
+    h2 { margin:0; padding:14px 16px 8px; font-size:12px; font-weight:700; color:var(--dim); }
+    h2 em { font-style:normal; color:var(--ink); }
+    .presets { display:grid; grid-template-columns:repeat(auto-fill, minmax(128px,1fr)); gap:10px; padding:0 16px; }
+    @media (max-width:899px) {
+      .presets { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; padding-bottom:6px; }
+      .pre { flex:0 0 132px; scroll-snap-align:start; } .presets .pre small { display:none; } }
+    .pre { display:block; padding:0; border:1px solid var(--line); background:var(--panel); text-align:left; min-height:0; color:var(--ink); }
+    .pre[aria-pressed=true] { border-color:var(--yellow); }
+    .pre canvas { display:block; width:100%; aspect-ratio:16/10; background:#000; }
+    .pre span { display:block; padding:6px 8px 0; font-weight:700; font-size:12px; }
+    .pre small { display:block; padding:0 8px 8px; color:var(--dim); font-size:11px; font-weight:400; line-height:1.4; }
+    .pre[aria-pressed=true] span { color:var(--yellow); }
+    .tune { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px,1fr)); gap:8px 16px; padding:0 16px; }
+    .tune label { display:grid; grid-template-columns:auto 1fr; gap:2px 10px; align-items:center; font-size:12px; color:var(--dim); }
+    .tune label output { color:var(--ink); text-align:right; }
+    .tune input[type=range] { grid-column:1 / -1; width:100%; accent-color:var(--yellow); min-height:28px; }
+    .tune select { grid-column:1 / -1; font:inherit; font-size:16px; min-height:38px; background:var(--panel); color:var(--ink); border:1px solid var(--line); padding:0 8px; }
+    .tune .chk { display:flex; align-items:center; gap:8px; color:var(--ink); }
+    .tune input[type=checkbox] { accent-color:var(--yellow); width:18px; height:18px; }
+    .log { margin:0 16px; border:1px solid var(--line); background:var(--panel); height:220px; overflow:hidden; position:relative; font-size:11.5px; line-height:1.55; }
+    .log ol { list-style:none; margin:0; padding:8px 10px; border-bottom:1px solid var(--line); height:104px; overflow:hidden; }
+    .log ol li { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .log ol li i { font-style:normal; color:var(--dim); }
+    .log ol li b { color:var(--yellow); font-weight:500; }
+    .code { position:absolute; left:0; right:0; top:105px; bottom:0; overflow:hidden; color:#5c5c70; padding:0 10px;
+      -webkit-mask-image:linear-gradient(#000 55%, transparent); mask-image:linear-gradient(#000 55%, transparent); }
+    .code pre { margin:0; font:inherit; animation:roll 48s linear infinite; }
+    @keyframes roll { to { transform:translateY(-50%); } }
+    .result { margin:0 16px; padding:12px; border:1px solid var(--yellow); }
+    .result img { display:block; max-width:100%; margin:0 auto 10px; }
+  </style>
+  <section class="right">
+    <div id="result-wrap" hidden>
+      <h2><em>OUTPUT</em>　保存した画像</h2>
+      <div class="result"><img id="outimg" alt="保存したASCII画像"><a id="save" class="btn y" download>保存する</a></div>
+    </div>
+
+    <h2><em>PRESETS</em>　タップで切り替え（サムネイルも今の映像で動きます）</h2>
+    <div class="presets" id="presets"></div>
+
+    <h2><em>TUNE</em>　細かく調整</h2>
+    <div class="tune">
+      <label>マスの大きさ <output id="o-cell"></output><input type="range" id="cell" min="5" max="20" step="1"></label>
+      <label>文字 <span></span><select id="mode">
+        <option value="ssk">SSK/ の明暗</option><option value="ramp">記号グラデーション</option><option value="loop">SSK/ を流す</option></select></label>
+      <label>色 <span></span><select id="color">
+        <option value="brand">紫×黄（サイト配色）</option><option value="redblue">赤×青</option><option value="orangegreen">オレンジ×緑</option>
+        <option value="skywhite">水色×白</option><option value="pinkwhite">ピンク×白</option><option value="pinksky">ピンク×水色</option>
+        <option value="lavenderlemon">ラベンダー×レモン</option><option value="mono">白黒</option><option value="cam">カメラの色</option></select></label>
+      <div><label class="chk"><input type="checkbox" id="invert"> 明暗を反転</label></div>
+    </div>
+
+    <h2><em>LOG</em>　stdout</h2>
+    <div class="log"><ol id="log"></ol><div class="code" aria-hidden="true"><pre id="code"></pre></div></div>
+  </section>
+</main>
+
+<video id="vid" playsinline muted style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none"></video>
+<video id="demo" src="../media/about.mp4" playsinline muted loop autoplay preload="auto" style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none"></video>
 
 <script>
 {
-  const vid = document.getElementById('vid');
-  const out = document.getElementById('out');
-  const ctx = out.getContext('2d');
-  const small = document.createElement('canvas');
-  const sctx = small.getContext('2d', { willReadFrequently: true });
   const $ = id => document.getElementById(id);
-  const msg = $('msg'), stage = $('stage');
-  let stream = null, running = false, W = 0, H = 0, dpr = 1, t0 = performance.now();
+  const PAL = {
+    brand:         { bg: '#583f99', hi: '#ffff00', mid: 'rgba(255,255,0,.8)',     lo: 'rgba(255,255,255,.55)' },
+    redblue:       { bg: '#e8322c', hi: '#2f6bff', mid: 'rgba(47,107,255,.85)',  lo: 'rgba(47,107,255,.5)' },
+    orangegreen:   { bg: '#ff8a1a', hi: '#14b84b', mid: 'rgba(20,184,75,.85)',   lo: 'rgba(20,184,75,.5)' },
+    skywhite:      { bg: '#7ccbf2', hi: '#ffffff', mid: 'rgba(255,255,255,.8)',  lo: 'rgba(255,255,255,.45)' },
+    pinkwhite:     { bg: '#ff9ec8', hi: '#ffffff', mid: 'rgba(255,255,255,.8)',  lo: 'rgba(255,255,255,.45)' },
+    pinksky:       { bg: '#ffa8cf', hi: '#3fb4ef', mid: 'rgba(63,180,239,.85)',  lo: 'rgba(63,180,239,.5)' },
+    lavenderlemon: { bg: '#b9a6f2', hi: '#fff36b', mid: 'rgba(255,243,107,.85)', lo: 'rgba(255,255,255,.5)' },
+  };
+  const small = document.createElement('canvas'), sctx = small.getContext('2d', { willReadFrequently: true });
 
-  function resize() {
-    dpr = Math.min(2, window.devicePixelRatio || 1);
-    W = stage.clientWidth; H = stage.clientHeight;
-    out.width = Math.round(W * dpr); out.height = Math.round(H * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-  new ResizeObserver(resize).observe(stage); resize();
-  $('cell').addEventListener('input', e => $('cellv').textContent = e.target.value);
-
-  async function start() {
-    msg.textContent = 'カメラを起動しています…';
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
-    } catch (e) {
-      msg.innerHTML = 'カメラを使えませんでした。<br>' +
-        (e && e.name === 'NotAllowedError'
-          ? 'ブラウザでカメラの使用が許可されていません。アドレスバー左のアイコンから許可してください。'
-          : 'ファイルを直接開いている場合は、ローカルサーバー（http://localhost）経由で開いてみてください。') +
-        '<br><small>(' + (e && e.name ? e.name : 'error') + ')</small>';
-      return;
-    }
-    vid.srcObject = stream;
-    await vid.play();
-    msg.style.display = 'none';
-    running = true;
-    $('start').disabled = true; $('stop').disabled = false; $('snap').disabled = false;
-    requestAnimationFrame(draw);
-  }
-
-  function stop() {
-    running = false;
-    if (stream) stream.getTracks().forEach(tr => tr.stop());
-    stream = null;
-    $('start').disabled = false; $('stop').disabled = true; $('snap').disabled = true;
-    msg.style.display = 'flex';
-    msg.textContent = 'カメラを停止しました。';
-  }
-
-  function draw(now) {
-    if (!running) return;
-    const cell = +$('cell').value, mode = $('mode').value, color = $('color').value, inv = $('invert').checked;
-    const cols = Math.max(10, Math.floor(W / (cell * 0.62)));
-    const rows = Math.max(8, Math.floor(H / cell));
+  /* the drawing routine (also used for the preset thumbnails) */
+  function render(ctx, W, H, p, src, mirror, t) {
+    const cell = p.cell, cols = Math.max(10, Math.floor(W / (cell * 0.62))), rows = Math.max(8, Math.floor(H / cell));
     small.width = cols; small.height = rows;
-
-    // cover-fit the video into the grid, mirrored like a selfie
-    const vw = vid.videoWidth || 640, vh = vid.videoHeight || 480;
-    const target = cols / rows * (cell * 0.62) / cell;   // grid aspect in pixels
-    let sw = vw, sh = vw / (W / H);
-    if (sh > vh) { sh = vh; sw = vh * (W / H); }
-    const sxo = (vw - sw) / 2, syo = (vh - sh) / 2;
-    sctx.save(); sctx.translate(cols, 0); sctx.scale(-1, 1);
-    sctx.drawImage(vid, sxo, syo, sw, sh, 0, 0, cols, rows);
-    sctx.restore();
-    const d = sctx.getImageData(0, 0, cols, rows).data;
-
-    const PAL = {
-      brand:         { bg: '#583f99', hi: '#ffff00', mid: 'rgba(255,255,0,.8)',     lo: 'rgba(255,255,255,.55)' },
-      redblue:       { bg: '#e8322c', hi: '#2f6bff', mid: 'rgba(47,107,255,.85)',  lo: 'rgba(47,107,255,.5)' },
-      orangegreen:   { bg: '#ff8a1a', hi: '#14b84b', mid: 'rgba(20,184,75,.85)',   lo: 'rgba(20,184,75,.5)' },
-      skywhite:      { bg: '#7ccbf2', hi: '#ffffff', mid: 'rgba(255,255,255,.8)',  lo: 'rgba(255,255,255,.45)' },
-      pinkwhite:     { bg: '#ff9ec8', hi: '#ffffff', mid: 'rgba(255,255,255,.8)',  lo: 'rgba(255,255,255,.45)' },
-      pinksky:       { bg: '#ffa8cf', hi: '#3fb4ef', mid: 'rgba(63,180,239,.85)',  lo: 'rgba(63,180,239,.5)' },
-      lavenderlemon: { bg: '#b9a6f2', hi: '#fff36b', mid: 'rgba(255,243,107,.85)', lo: 'rgba(255,255,255,.5)' },
-    };
-    const pal = PAL[color];
-    const bg = color === 'mono' ? '#000' : color === 'cam' ? '#111' : pal.bg;
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-    const cw = W / cols, ch = H / rows;
-    ctx.font = `900 italic ${Math.round(ch * 1.05)}px "Google Sans Flex", "Helvetica Neue", Arial, sans-serif`;
-    ctx.textBaseline = 'top';
-
-    const ramp = mode === 'ramp' ? ' .:-=+*#%@' : ' /SSK';
-    const t = (now - t0) / 1000;
-    for (let y = 0; y < rows; y++) {
-      for (let x = 0; x < cols; x++) {
-        const i = (y * cols + x) * 4;
-        const r = d[i], g = d[i + 1], b = d[i + 2];
-        let v = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-        v = Math.min(1, Math.max(0, (v - 0.08) * 1.25));   // a little contrast
-        if (inv) v = 1 - v;
-        if (v < 0.06) continue;
-        let c;
-        if (mode === 'loop') c = 'SSK/'[(x + y * 3 + Math.floor(t * 6)) % 4];
-        else c = ramp[Math.min(ramp.length - 1, Math.floor(v * ramp.length))];
-        if (c === ' ') continue;
-        if (pal) ctx.fillStyle = v > 0.78 ? pal.hi : v > 0.45 ? pal.mid : pal.lo;
-        else if (color === 'mono') ctx.fillStyle = `rgba(255,255,255,${0.25 + v * 0.75})`;
-        else ctx.fillStyle = `rgb(${r},${g},${b})`;
-        if (mode === 'loop') ctx.globalAlpha = 0.25 + v * 0.75;
-        ctx.fillText(c, x * cw, y * ch);
-        ctx.globalAlpha = 1;
-      }
+    const vw = src.videoWidth || 640, vh = src.videoHeight || 480;
+    let sw = vw, sh = vw / (W / H); if (sh > vh) { sh = vh; sw = vh * (W / H); }
+    sctx.save(); if (mirror) { sctx.translate(cols, 0); sctx.scale(-1, 1); }
+    sctx.drawImage(src, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, cols, rows); sctx.restore();
+    const d = sctx.getImageData(0, 0, cols, rows).data, pal = PAL[p.color];
+    ctx.fillStyle = p.color === 'mono' ? '#000' : p.color === 'cam' ? '#111' : pal.bg; ctx.fillRect(0, 0, W, H);
+    const cw = W / cols, ch = H / rows, ramp = p.mode === 'ramp' ? ' .:-=+*#%@' : ' /SSK';
+    ctx.font = `900 italic ${Math.round(ch * 1.05)}px "Google Sans Flex", "Helvetica Neue", Arial, sans-serif`; ctx.textBaseline = 'top';
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+      const i = (y * cols + x) * 4, r = d[i], g = d[i + 1], b = d[i + 2];
+      let v = Math.min(1, Math.max(0, ((0.299 * r + 0.587 * g + 0.114 * b) / 255 - 0.08) * 1.25)); if (p.invert) v = 1 - v;
+      if (v < 0.06) continue;
+      const c = p.mode === 'loop' ? 'SSK/'[(x + y * 3 + Math.floor(t * 6)) % 4] : ramp[Math.min(ramp.length - 1, Math.floor(v * ramp.length))];
+      if (c === ' ') continue;
+      ctx.fillStyle = pal ? (v > 0.78 ? pal.hi : v > 0.45 ? pal.mid : pal.lo) : p.color === 'mono' ? `rgba(255,255,255,${0.25 + v * 0.75})` : `rgb(${r},${g},${b})`;
+      if (p.mode === 'loop') ctx.globalAlpha = 0.25 + v * 0.75;
+      ctx.fillText(c, x * cw, y * ch); ctx.globalAlpha = 1;
     }
-    requestAnimationFrame(draw);
+    return [cols, rows];
   }
 
-  function snap() {
-    const a = document.createElement('a');
-    a.download = 'ssk-ascii-' + new Date().toISOString().replace(/[:.]/g, '-') + '.png';
-    a.href = out.toDataURL('image/png');
-    a.click();
-  }
+  /* ---------- log (①) ---------- */
+  const t0 = performance.now(), ts = () => { const s = (performance.now() - t0) / 1000; return String(Math.floor(s / 60)).padStart(2, '0') + ':' + (s % 60).toFixed(2).padStart(5, '0'); };
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+  function log(h) { const li = document.createElement('li'); li.innerHTML = `<i>[${ts()}]</i> ${h}`; const ol = $('log'); ol.appendChild(li); while (ol.children.length > 5) ol.firstChild.remove(); }
+  const code = render.toString().split('\n').map((l, i) => String(i + 1).padStart(3, ' ') + '  ' + esc(l.replace(/^ {4}/, ''))).join('\n');
+  $('code').innerHTML = code + '\n\n' + code + '\n\n';
 
-  $('start').addEventListener('click', start);
+  /* ---------- presets (③) ---------- */
+  const PRESETS = [
+    { id:'brand', name:'SSK/ 紫×黄', note:'サイト配色の基本形',     mode:'ssk',  color:'brand',         cell:10 },
+    { id:'ramp',  name:'記号',       note:'記号グラデーション',     mode:'ramp', color:'brand',         cell:9 },
+    { id:'loop',  name:'SSK/ を流す', note:'文字が流れ続ける',      mode:'loop', color:'brand',         cell:10 },
+    { id:'rb',    name:'赤×青',      note:'強いコントラスト',       mode:'ssk',  color:'redblue',       cell:10 },
+    { id:'sky',   name:'水色×白',    note:'やわらかい記号',         mode:'ramp', color:'skywhite',      cell:9 },
+    { id:'pink',  name:'ピンク×水色', note:'流れる文字をポップに',  mode:'loop', color:'pinksky',       cell:10 },
+    { id:'lemon', name:'ラベンダー×レモン', note:'淡い配色',         mode:'ssk',  color:'lavenderlemon', cell:11 },
+    { id:'cam',   name:'カメラの色', note:'記号に映像の色をのせる', mode:'ramp', color:'cam',           cell:8 },
+  ];
+  const P = { mode:'ssk', color:'brand', cell:10, invert:false }; let presetId = 'brand';
+  const grid = $('presets');
+  grid.innerHTML = PRESETS.map(p => `<button class="pre" data-id="${p.id}"><canvas width="192" height="120"></canvas><span>${esc(p.name)}</span><small>${esc(p.note)}</small></button>`).join('');
+  const thumbs = [...grid.querySelectorAll('canvas')].map(c => c.getContext('2d'));
+  const MODE = { ssk:'SSK/ の明暗', ramp:'記号', loop:'SSK/ を流す' };
+  function syncUI() {
+    $('cell').value = P.cell; $('o-cell').textContent = P.cell; $('mode').value = P.mode; $('color').value = P.color; $('invert').checked = P.invert;
+    grid.querySelectorAll('.pre').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === presetId));
+  }
+  grid.addEventListener('click', e => { const b = e.target.closest('.pre'); if (!b) return;
+    const p = PRESETS.find(x => x.id === b.dataset.id); Object.assign(P, { mode:p.mode, color:p.color, cell:p.cell }); presetId = p.id; syncUI();
+    log(`preset <b>${esc(p.name)}</b>  ${p.mode} / ${p.color} / cell ${p.cell}`); });
+  $('cell').addEventListener('input', e => { P.cell = +e.target.value; presetId = ''; syncUI(); });
+  $('cell').addEventListener('change', () => log(`set cell = ${P.cell}`));
+  ['mode','color'].forEach(k => $(k).addEventListener('change', e => { P[k] = e.target.value; presetId = ''; syncUI(); log(`set ${k} = <b>${esc(e.target.value)}</b>`); }));
+  $('invert').addEventListener('change', e => { P.invert = e.target.checked; presetId = ''; syncUI(); log(`set invert = ${P.invert}`); });
+  syncUI();
+
+  /* ---------- sources ---------- */
+  const out = $('out'), ctx = out.getContext('2d'), frame = $('frame'), vid = $('vid'), demo = $('demo');
+  let src = demo, mirror = false, stream = null, W = 0, H = 0, dpr = 1;
+  function resize() { dpr = Math.min(2, devicePixelRatio || 1); W = frame.clientWidth; H = frame.clientHeight;
+    out.width = Math.round(W * dpr); out.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  new ResizeObserver(resize).observe(frame); resize();
+  demo.play().catch(() => {});
+  function mark(which) { $('s-demo').setAttribute('aria-pressed', which === 'demo'); $('s-cam').setAttribute('aria-pressed', which === 'camera');
+    $('h-src').textContent = which; $('stop').disabled = !stream; }
+  async function start() {
+    log('camera requesting…');
+    try { stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }); }
+    catch (e) { log(`<b>error</b> ${e && e.name === 'NotAllowedError' ? 'カメラが許可されていません（アドレスバー左から許可）' : 'カメラを使えませんでした'}`); return; }
+    vid.srcObject = stream; await vid.play(); src = vid; mirror = true; $('ov').hidden = true; mark('camera');
+    log(`source <b>camera</b>  ${vid.videoWidth}×${vid.videoHeight}`);
+  }
+  function stop() { if (stream) stream.getTracks().forEach(tr => tr.stop()); stream = null; src = demo; mirror = false; demo.play().catch(() => {}); mark('demo'); log('source <b>demo</b>'); }
+  $('start2').addEventListener('click', start);
+  $('s-cam').addEventListener('click', () => stream ? null : start());
+  $('s-demo').addEventListener('click', () => { if (stream) stop(); });
   $('stop').addEventListener('click', stop);
-  $('snap').addEventListener('click', snap);
-  window.addEventListener('pagehide', stop);
+  $('ov-x').addEventListener('click', () => { $('ov').hidden = true; });
+  addEventListener('pagehide', () => { if (stream) stream.getTracks().forEach(tr => tr.stop()); });
+
+  /* ---------- loop + HUD ---------- */
+  let lastThumb = 0, lastHud = 0, frames = 0, fpsT = performance.now(), fps = 0, gridTxt = '';
+  function loop(now) {
+    requestAnimationFrame(loop);
+    if (src.readyState < 2) return;
+    const t = (now - t0) / 1000;
+    const [c, r] = render(ctx, W, H, P, src, mirror, t); gridTxt = c + '×' + r; frames++;
+    if (now - lastThumb > 260) { lastThumb = now;
+      PRESETS.forEach((p, i) => { const tc = thumbs[i]; render(tc, tc.canvas.width, tc.canvas.height, { ...p, cell: Math.max(5, Math.round(p.cell * 0.55)), invert: P.invert }, src, mirror, t); }); }
+    if (now - fpsT > 1000) { fps = Math.round(frames * 1000 / (now - fpsT)); frames = 0; fpsT = now; }
+    if (now - lastHud > 150) { lastHud = now; $('h-grid').textContent = gridTxt; $('h-mode').textContent = MODE[P.mode]; $('h-col').textContent = P.color; $('h-fps').textContent = fps || '–'; }
+  }
+  requestAnimationFrame(loop);
+  log('ready  canvas 2d'); log('source <b>demo</b>  ../media/about.mp4');
+
+  /* ---------- snapshot ---------- */
+  $('snap').addEventListener('click', () => {
+    const url = out.toDataURL('image/png'), name = 'ssk-ascii-' + new Date().toLocaleString('sv').replace(/\D/g, '').slice(0, 14) + '.png';
+    $('outimg').src = url; $('save').href = url; $('save').download = name; $('result-wrap').hidden = false;
+    $('h-live').textContent = '● snap'; setTimeout(() => $('h-live').textContent = '○ live', 600);
+    log(`snap <b>${esc(name)}</b>  ${out.width}×${out.height}`);
+    $('result-wrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
 }
 </script>
 </body>
