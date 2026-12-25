@@ -4,11 +4,11 @@
 
   /* ---------- vertical strip (desktop top page) ----------
      30 rows x 40px = 1200px per cycle, row 12 is the highlighted one.
-     Two cycles are rendered so the CSS loop is seamless. */
+     Enough cycles are rendered to fill the window even at the start of the CSS loop. */
   var track = document.querySelector(".strip__track");
-  if (track) {
+  function drawStrip(cycles) {
     var ROWS = 30, HL = 12, html = "";
-    for (var c = 0; c < 2; c++) {
+    for (var c = 0; c < cycles; c++) {
       for (var i = 0; i < ROWS; i++) {
         if (i === HL) {
           html += '<div class="strip__row strip__row--hl"><span class="hl-shadow">SSK</span><span class="hl-face">SSK</span></div>';
@@ -24,9 +24,9 @@
   /* ---------- horizontal band (mobile top page) ----------
      5 items x 97px = 485px per cycle, item 1 is the highlighted one. */
   var band = document.querySelector(".band__track");
-  if (band) {
+  function drawBand(cycles) {
     var PERIOD = 485, out = "";
-    for (var k = 0; k < 2; k++) {
+    for (var k = 0; k < cycles; k++) {
       var o = k * PERIOD;
       [0, 194, 291, 388].forEach(function (x) {
         out += '<span class="band__item" style="left:' + (o + x) + 'px">SSK</span>';
@@ -36,6 +36,20 @@
     }
     band.innerHTML = out;
     band.setAttribute("aria-hidden", "true");
+  }
+
+  /* the loops start 1358px / 532px before the edge (see strip-down / band-right in style.css);
+     redraw only when a bigger window needs more cycles */
+  var stripCycles = 0, bandCycles = 0;
+  function fillLoops() {
+    var s = Math.max(2, Math.ceil((window.innerHeight + 1358) / 1200));
+    var b = Math.max(2, Math.ceil((window.innerWidth + 532 + 12) / 485));
+    if (track && s > stripCycles) drawStrip(stripCycles = s);
+    if (band && b > bandCycles) drawBand(bandCycles = b);
+  }
+  if (track || band) {
+    fillLoops();
+    window.addEventListener("resize", fillLoops);
   }
 
   /* ---------- live clock (Japan time) ---------- */
@@ -63,6 +77,8 @@
   var items = document.querySelectorAll(".news-text");
   if (!items.length) return;
   var mq = window.matchMedia("(max-width: 767px)");
+  var still = window.matchMedia("(prefers-reduced-motion: reduce)");   /* text wraps instead, see style.css */
+  var lastWidth = window.innerWidth;
   function setup() {
     items.forEach(function (box) {
       var track = box.querySelector(".news-track");
@@ -70,7 +86,7 @@
       if (!first) return;
       while (track.children.length > 1) track.removeChild(track.lastElementChild);
       box.classList.remove("is-marquee");
-      if (!mq.matches) return;
+      if (!mq.matches || still.matches) return;
       if (first.offsetWidth <= box.clientWidth) return;
       var copy = first.cloneNode(true); copy.setAttribute("aria-hidden", "true");
       track.appendChild(copy);
@@ -81,12 +97,19 @@
     });
   }
   setup();
-  window.addEventListener("resize", setup);
+  /* phones fire resize whenever the address bar slides; only a new width should restart the scroll */
+  window.addEventListener("resize", function () {
+    if (window.innerWidth === lastWidth) return;
+    lastWidth = window.innerWidth;
+    setup();
+  });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(setup);
 })();
 
-/* about video: 0–13s loops back to the start; respect reduced motion */
+/* looping videos: respect reduced motion (stopped, with controls to play them) */
 (function () {
-  var v = document.querySelector(".about-video video");
-  if (v && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) { v.removeAttribute("autoplay"); v.pause(); v.controls = true; }
+  if (!window.matchMedia || !window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  document.querySelectorAll("video[autoplay]").forEach(function (v) {
+    v.removeAttribute("autoplay"); v.pause(); v.controls = true;
+  });
 })();
