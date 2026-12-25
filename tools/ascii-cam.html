@@ -232,7 +232,12 @@
   demo.play().catch(() => {});
   function mark(which) { $('s-demo').setAttribute('aria-pressed', which === 'demo'); $('s-cam').setAttribute('aria-pressed', which === 'camera');
     $('h-src').textContent = which; $('stop').disabled = !stream; }
+  let starting = false;
   async function start() {
+    if (stream || starting) return; starting = true;
+    try { await openCamera(); } finally { starting = false; }
+  }
+  async function openCamera() {
     log('camera requesting…');
     try { stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }); }
     catch (e) { log(`<b>error</b> ${e && e.name === 'NotAllowedError' ? 'カメラが許可されていません（アドレスバー左から許可）' : 'カメラを使えませんでした'}`); return; }

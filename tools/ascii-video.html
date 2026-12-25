@@ -309,7 +309,8 @@ void main(){
     if (vid.src) { src = vid; setSize(vid.videoWidth, vid.videoHeight); vid.play().catch(() => {}); mark('file'); log('source <b>file</b>'); }
     else $('f-open2').click(); });
   frame.addEventListener('click', e => { if (src === vid && vid.paused && !e.target.closest('.overlay')) vid.play(); });
-  $('play').addEventListener('click', () => { if (vid.paused) { vid.play(); $('play').textContent = '❚❚'; } else { vid.pause(); $('play').textContent = '▶'; } });
+  $('play').addEventListener('click', () => { if (vid.paused) vid.play().catch(() => {}); else vid.pause(); });
+  ['play', 'pause'].forEach(ev => vid.addEventListener(ev, () => { $('play').textContent = vid.paused ? '▶' : '❚❚'; }));
 
   /* ---------- render loop + HUD (①) ---------- */
   let lastThumb = 0, lastHud = 0, rows = 0, recorder = null;

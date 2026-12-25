@@ -162,7 +162,8 @@ function resize() { dpr = Math.min(2, devicePixelRatio || 1); W = stage.clientWi
 new ResizeObserver(resize).observe(stage); resize();
 
 let landmarker = null, stream = null, running = false, lastVideoTime = -1;
-const say = h => { msg.style.display = 'flex'; msg.innerHTML = h; };
+const say = h => { msg.style.display = 'flex'; msg.innerHTML = '<div>' + h + '</div>'; };
+const sayError = h => { say(h + '<br><button class="y" id="msg-x" style="margin-top:12px">閉じる</button>'); $('msg-x').addEventListener('click', () => { msg.style.display = 'none'; }); };
 
 async function loadModel() {
   if (landmarker) return landmarker;
@@ -177,18 +178,19 @@ async function loadModel() {
 }
 
 async function start() {
+  if (stream || $('start').disabled) return;
   $('start').disabled = true;
   try {
     await loadModel();
   } catch (e) {
-    say('手の認識モデルを読み込めませんでした。インターネットに接続しているか確認してください。<br><small>(' + (e && e.message ? e.message : e) + ')</small>');
+    sayError('手の認識モデルを読み込めませんでした。インターネットに接続しているか確認してください。<br><small>(' + (e && e.message ? e.message : e) + ')</small>');
     $('start').disabled = false; return;
   }
   say('カメラを起動しています…');
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }, audio: false });
   } catch (e) {
-    say('カメラを使えませんでした（' + e.name + '）。<br>ブラウザのアドレスバー左のアイコンからカメラを許可してください。');
+    sayError('カメラを使えませんでした（' + e.name + '）。<br>ブラウザのアドレスバー左のアイコンからカメラを許可してください。');
     $('start').disabled = false; return;
   }
   vid.srcObject = stream; await vid.play();
